@@ -1,0 +1,85 @@
+const dns = require("dns");
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
+
+const express = require("express");
+const dotenv = require("dotenv");
+const cors = require("cors");
+const { MongoClient } = require("mongodb");
+
+dotenv.config();
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+const uri = process.env.MONGODB_URL || process.env.MONGGODB_URL;
+
+if (!uri) {
+  console.error("MongoDB URI not found. Set MONGODB_URL or MONGGODB_URL in your .env file.");
+  process.exit(1);
+}
+
+app.use(cors());
+app.use(express.json());
+app.use((req, res, next) => {
+  req.url = req.url.replace(/\/+/g, "/");
+  next();
+});
+
+const client = new MongoClient(uri);
+let destinationCollection;
+
+async function connectToMongoDB() {
+  try {
+    await client.connect();
+    const db = client.db("wanderlust");
+    destinationCollection = db.collection("destinations");
+    console.log("You successfully connected to MongoDB!");
+    return client;
+  } catch (err) {
+    console.error("MongoDB connection failed:", err.message);
+    throw err;
+  }
+}
+
+async function disconnectFromMongoDB() {
+  await client.close();
+}
+
+app.get("/", (req, res) => {
+  res.send("Server is running fine!");
+});
+
+app.post(["/destinations", "//destinations"], async (req, res) => {
+  if (!destinationCollection) {
+    return res.status(503).json({ message: "MongoDB not connected yet" });
+  }
+
+  try {
+    const destinationData = req.body;
+    console.log("Received destination:", destinationData);
+
+    const result = await destinationCollection.insertOne(destinationData);
+    res.status(201).json({ success: true, insertedId: result.insertedId });
+  } catch (err) {
+    console.error("Failed to save destination:", err.message);
+    res.status(500).json({ message: "Failed to save destination", error: err.message });
+  }
+});
+
+async function startServer() {
+  try {
+    await connectToMongoDB();
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  } catch (err) {
+    console.error("Server could not start:", err.message);
+    process.exit(1);
+  }
+}
+
+startServer();
+
+module.exports = {
+  connectToMongoDB,
+  disconnectFromMongoDB,
+};
