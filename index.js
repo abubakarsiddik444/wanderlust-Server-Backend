@@ -79,11 +79,23 @@ app.patch(["/destination/:id", "/destinations/:id"], async (req, res) => {
 
 
 
+app.delete(["/destination/:id", "/destinations/:id"], async (req, res) => {
+  if (!destinationCollection) {
+    return res.status(503).json({ message: "MongoDB not connected yet" });
+  }
+
+  const { id } = req.params;
+  const result = await destinationCollection.deleteOne({ _id: new ObjectId(id) });
+  res.json(result);
+});
+
+
+
 app.get("/", (req, res) => {
   res.send("Server is running fine!");
 });
 
-app.post(["/destinations", "//destinations"], async (req, res) => {
+app.post(["/destination", "/destinations"], async (req, res) => {
   if (!destinationCollection) {
     return res.status(503).json({ message: "MongoDB not connected yet" });
   }
