@@ -26,6 +26,7 @@ app.use((req, res, next) => {
 
 const client = new MongoClient(uri);
 let destinationCollection;
+let bookingCollection;
 
 async function connectToMongoDB() {
   try {
@@ -33,8 +34,10 @@ async function connectToMongoDB() {
 
     const db = client.db("wanderlust");
     destinationCollection = db.collection("destinations");
+    bookingCollection = db.collection("bookings");
     console.log("You successfully connected to MongoDB!");
     return client;
+
 
   } catch (err) {
     console.error("MongoDB connection failed:", err.message);
@@ -77,12 +80,23 @@ app.patch(["/destination/:id", "/destinations/:id"], async (req, res) => {
 
 })
 
+app.post(["/booking", "/"], async (req, res) => {
+  if (!bookingCollection) {
+    return res.status(503).json({ message: "MongoDB not connected yet" });
+  }
+
+  const bookingData = req.body;
+  const result = await bookingCollection.insertOne(bookingData);
+
+  res.json(result);
+});
 
 
 app.delete(["/destination/:id", "/destinations/:id"], async (req, res) => {
   if (!destinationCollection) {
     return res.status(503).json({ message: "MongoDB not connected yet" });
   }
+
 
   const { id } = req.params;
   const result = await destinationCollection.deleteOne({ _id: new ObjectId(id) });
