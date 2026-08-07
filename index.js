@@ -97,13 +97,30 @@ app.delete(["/destination/:id", "/destinations/:id"], async (req, res) => {
     return res.status(503).json({ message: "MongoDB not connected yet" });
   }
 
-
   const { id } = req.params;
   const result = await destinationCollection.deleteOne({ _id: new ObjectId(id) });
   res.json(result);
 });
 
 
+
+app.get("/booking/:userId", async (req, res) => {
+  const { userId } = req.params;
+
+  if (!bookingCollection) {
+    return res.status(503).json({ message: "MongoDB not connected yet" });
+  }
+
+  app.delete('/booking/:bookingId', async (req, res) => {
+    const {bookingId} = req.params;
+    const result = await bookingCollection.deleteOne({_id: new ObjectId(bookingId)})
+
+    res.json(result)
+  })
+
+  const result = await bookingCollection.find({ userId }).toArray();
+  res.json(result);
+});
 
 app.get("/", (req, res) => {
   res.send("Server is running fine!");
